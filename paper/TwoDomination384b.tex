@@ -1,0 +1,713 @@
+% Typeset with pdfLaTeX. Compile twice to populate links and bookmarks.
+% To add a byline, edit the empty argument of \PaperAuthor below.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb}
+\usepackage[a4paper,top=28mm,bottom=27mm,left=27mm,right=27mm,headheight=14pt,headsep=12pt]{geometry}
+\usepackage{microtype,enumitem,fancyhdr,titlesec,needspace,xcolor}
+\usepackage[unicode=true]{hyperref}
+\usepackage{bookmark}
+\newcommand*{\PaperAuthor}{}
+\newcommand{\PaperTitle}{Two-domination and the number of distinct local triangle counts}
+\definecolor{ink}{HTML}{142F4A}
+\definecolor{link}{HTML}{174D78}
+\hypersetup{pdftitle={\PaperTitle},pdfauthor={\PaperAuthor},
+  pdfsubject={Written on the Wall II, Conjecture 384b},
+  pdfkeywords={two-domination, triangle counts, maximum cuts, graph theory, Lean},
+  colorlinks=true,urlcolor=link,linkcolor=link,citecolor=link}
+\setcounter{secnumdepth}{1}
+\setcounter{tocdepth}{2}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\scshape\color{ink}Two-domination and local triangle counts}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{2.4ex plus .5ex minus .2ex}{1.15ex}
+\titlespacing*{\subsection}{0pt}{1.85ex plus .45ex minus .2ex}{.8ex}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{1.5pt plus .5pt minus .2pt}
+\setlist{itemsep=2pt,parsep=1pt,topsep=4pt,leftmargin=1.65em}
+\providecommand{\tightlist}{}
+\setlength{\emergencystretch}{1.6em}
+\clubpenalty=9000
+\widowpenalty=9000
+\displaywidowpenalty=9000
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+  {\fontsize{21}{25}\selectfont\bfseries\color{ink}
+    Two-domination and the number of\\distinct local triangle counts\par}
+  \ifx\PaperAuthor\empty\else\vspace{.75em}{\large\PaperAuthor\par}\fi
+\end{center}
+\begin{list}{}{\setlength{\leftmargin}{1em}\setlength{\rightmargin}{1em}}
+\item[]\small \noindent\textbf{Abstract.} For a vertex \(v\) of a finite simple graph \(G\), let \(\tau(v)\) be the number of triangles containing \(v\), and let \(q(G)\) count the different values of \(\tau\). We prove that every connected graph of order \(n>2\) satisfies \[
+  \gamma_2(G)\le n-\left\lceil\frac{q(G)}2\right\rceil .
+\] This proves Conjecture 384b of \emph{Written on the Wall II}. We use maximum cuts to find vertices that can be left out of a two-dominating set. When a maximum cut gives too few omissions, the vertices with only two neighbors across the cut severely restrict the possible triangle counts. The proof for \(q(G)\ge15\) is uniform. Two finite lemmas cover the small cases; their certificates and the reduction to the original statement are checked in Lean 4.
+
+\end{list}
+
+\Needspace{6\baselineskip}\section{Omissions and triangle counts}\label{omissions-and-triangle-counts}
+
+A set \(D\subseteq V(G)\) is \textbf{two-dominating} if every vertex outside \(D\) has at least two distinct neighbors in \(D\). There is no condition on the vertices of \(D\). Write \(\gamma_2(G)\) for the smallest possible size of \(D\). We call the complement of such a set \emph{omittable}. When we omit vertices, the neighbors that remain and certify the omission will be called \emph{guards}.
+
+For a vertex set \(S\) write \(e(S)\) for its number of induced edges, \(N_S(v)=N(v)\cap S\) and \(d_S(v)=|N_S(v)|\). Use \[
+  \tau(v)=e(N(v)),\qquad q=q(G)=|\{\tau(v):v\in V(G)\}|.
+\] We call \(\tau(v)\) the \emph{rank} of \(v\). It is the actual triangle count in the ambient graph, even when we take a cut of an induced subgraph. A subscript on \(\tau\) indicates a different graph. A value of zero counts toward \(q\) if it occurs.
+
+\Needspace{4\baselineskip}\noindent\textbf{Theorem.} If \(G\) is a connected finite simple graph of order \(n>2\), then \[
+ \gamma_2(G)\le\left\lfloor n-\frac{q(G)}2\right\rfloor
+              =n-\left\lceil\frac{q(G)}2\right\rceil .
+\]
+
+This is Conjecture 384b in Ermelinda DeLaVina's collection {[}1{]}. The finite simple-graph formulation is also recorded by the Formal Conjectures project {[}2{]}.
+
+We seek an omittable set of size at least \(\lceil q/2\rceil\). Call a vertex \emph{high} if it has degree at least three and \emph{low} otherwise. Write \(H\) for the high vertices and \(h=|H|\). Low ranks are zero or one, so \(q\le h+2\). If \(q\le2\), connectedness and \(n>2\) give a vertex of degree at least two, and omitting it suffices.
+
+\noindent\textbf{The cut bound.} For \(U\subseteq H\), take a cut of \(G[U]\) maximizing its number of crossing edges. At every vertex at least half the edges in \(G[U]\) cross, by considering a change of color at that vertex. All neighbors outside \(U\) are available as guards, so either side of the cut is omittable. This proves the theorem if \(q\le h\).
+
+More generally, let \(C\) be an independent set of degree-two vertices and \(R\) their set of high neighbors. Take \(U=H\setminus R\). Omitting \(C\) and the larger side of a maximum cut on \(U\) gives at least \[
+ |C|+\left\lceil\frac{h-|R|}{2}\right\rceil
+ \tag{1}
+\] omissions. No vertex in \(U\) depends on a guard in \(C\). In particular, failure of the desired bound implies \(2|C|-|R|\le1\) for every such \(C\).
+
+We will strengthen the cut bound on any even set of at least ten vertices of distinct ranks at least two (\S{}2). We then remove edges in no triangle. This reduces the original problem to one extra rank beyond the high vertices (\S\S{}3--4), or two (\S\S{}5--6). In the second case, the only configurations left for arbitrarily large \(q\) consist of degree-two vertices attached to disjoint edges between high vertices. Sections 7--13 deal with these configurations.
+
+\Needspace{6\baselineskip}\subsection{Two counting observations}\label{two-counting-observations}
+
+If a vertex \(x\) has at most one neighbor outside a set \(S\), then \[
+   \tau(x)\le e(S)+|S|.
+   \tag{2}
+\] Indeed the triangles not accounted for by edges in \(S\) must use that one additional neighbor. Equality for \(S\ne\varnothing\) requires \(x\) and the extra neighbor to be adjacent to every member of \(S\). If both have no further neighbors, their closed neighborhoods coincide and hence so do their ranks.
+
+Suppose all but at most \(j\) vertices of \(S\) have degree at most one inside \(S\). For \(0\le j\le |S|\), \[
+ e(S)\le |S|-j+\binom j2 .
+ \tag{3}
+\] Choose \(j\) possible exceptions, called \emph{centers}, padding the set if necessary. Charge each edge not joining two centers to an incident noncenter. No noncenter can be charged twice. For \(j=2\) the bound is \(|S|-1\); equality requires adjacent centers with every other vertex joined to one of them. With no centers we use the sharper matching bound \(\lfloor |S|/2\rfloor\). When choosing one noncenter endpoint from each edge not joining two centers, the chosen vertices are pairwise nonadjacent: any adjacency between two would use the only edge at each.
+
+We will often contradict distinctness by finding \(M\) vertices of distinct ranks in \([2,M]\), an interval with just \(M-1\) integer positions.
+
+\Needspace{6\baselineskip}\section{More than half of an even set}\label{more-than-half-of-an-even-set}
+
+\Needspace{4\baselineskip}\noindent\textbf{Lemma 1.} Let \(U\) be a set of \(2m\) vertices, \(m\ge5\), whose ranks are distinct and at least two. There is an omittable subset of \(U\) of size \(m+1\).
+
+\noindent\emph{Proof.} All these vertices are high. Suppose the lemma fails. Every maximum cut \(A,B\) of \(G[U]\) is balanced, since either side is omittable. Moreover every vertex has strictly more neighbors across than on its own side. Otherwise a tied vertex could change sides, giving an unbalanced maximum cut.
+
+Call a vertex \emph{fragile} if it has just two guards when its own side is omitted. It must have at least one same-side neighbor and, by strictness, two across. It thus has precisely one same-side neighbor, two across, and no others. Its rank is two or three, so there are at most two fragile vertices.
+
+Call a vertex \emph{exposed} if it is a cross-neighbor of a fragile vertex. Every unexposed vertex has at most one neighbor off the opposite side: otherwise it could join that side in the omission, since every affected vertex would retain at least two guards. This determines the possible centers in (3).
+
+\noindent\textbf{No fragile vertex.} Both sides induce matchings. All \(2m\) ranks are at most \(m+\lfloor m/2\rfloor\), which is impossible.
+
+\noindent\textbf{One fragile vertex, in \(A\).} The set \(A\) induces a matching and \(B\) has two possible centers. The \(m-2\) unexposed vertices in \(B\) have ranks at most \(m+\lfloor m/2\rfloor\le2m-2\). Each rank in \(A\) is at most \(2m-1\). Equality for \(x\in A\) would force both \(x\) and its extra neighbor \(z\) to see all of \(B\). Every noncenter in \(B\) would already have a same-side neighbor by equality in (3), so \(z\in A\). Now \(x,z\) have equal closed neighborhoods, a contradiction. Thus \(2m-2\) ranks are at most \(2m-2\), again impossible.
+
+\noindent\textbf{Two fragile vertices on opposite sides.} Let \(a\in A,\ b\in B\) be fragile and put \(P=N_A(b)\), \(Q=N_B(a)\). An unexposed vertex in \(A\) misses \(b\); apply (2) to \(B\setminus\{b\}\), with at most two centers. The symmetric bound holds in \(B\). The \(2m-4\) unexposed vertices thus fill precisely the ranks \(2,\ldots,2m-3\). In particular \(a,b\) themselves are unexposed and nonadjacent.
+
+Suppose \(x\in A\) has rank \(2m-3\). By equality, \(B\setminus\{b\}\) consists of the two adjacent centers \(Q\) and \(m-3\) independent leaves \(Y\), each joined to a center. Both \(x\) and its extra neighbor \(z\) see all of \(B\setminus\{b\}\). Each leaf has already used its one neighbor off \(A\), so \(z\in A\). Moreover \(z\in P\), since otherwise \(z\) too would be unexposed and miss \(b\), giving equal closed neighborhoods for \(x,z\).
+
+For any \(w\in A\setminus(P\cup\{a,x\})\) try omitting \[
+  \{a,x,w\}\ \cup\ (B\setminus Q).
+\] Here \(a,x\) see \(Q\), \(b\) sees \(P\), and each member of \(Y\) sees \(z\) and a center. Only \(w\) can fail. It misses \(b\) and \(x\), so it must have at most one neighbor outside the independent set \(\{a\}\cup Y\). Hence \(\tau(w)\le m-2\). The \(m-4\) choices of \(w\) have distinct ranks at least four, too many for \([4,m-2]\).
+
+\noindent\textbf{Two fragile vertices on the same side.} Write \(a,c\in A\), with ranks three and two respectively. The neighbors of \(a\) form a triangle, so \(c\) cannot be among them. Since \(A\) induces a matching, their respective same-side neighbors \(u,v\) are distinct. Put \[
+  P=N_B(a),\quad Q=N_B(c),\quad
+  W=A\setminus\{a,c,u,v\},\quad d=|W|=m-4.
+\] The pair \(P\) is an edge. If \(P,Q\) have a common member, retain inside \(U\) only \(A\setminus\{a,c\}\) and that common member. The two fragile vertices see their mates and this member. Every omitted vertex in \(B\) had at least three guards outside \(B\); only a second common member can lose both \(a,c\), and it then gains the retained member of \(P\). This gives \(m+1\) omissions.
+
+Thus \(P,Q\) are disjoint. Write \(Y=B\setminus(P\cup Q)\), of size \(d\). Each \(y\in Y\) misses both \(a,c\) and has at most one neighbor off \(A\). As \(A\setminus\{a,c\}\) consists of a matching on \(W\) and the isolated vertices \(u,v\), we have \[
+   \tau(y)\le d+2+\lfloor d/2\rfloor .
+\]
+
+Label \(Q=\{q_0,q_1\}\). For \(w\in W\), try omitting \[
+  \{a,c,w\}\ \cup\ (B\setminus\{p',q'\}),
+  \qquad p'\in P,\quad q'\in Q .
+\] The fragile vertices have guards as before. The vertices in \(Y\) lose at most \(w\); the omitted member of \(P\) loses at most \(a,w\) and gains \(p'\). We can choose \(q'=q_1\) and safely omit \(q_0\) for all \(w\) in a set \(W'\subseteq W\) of size at least \(d-1\). Indeed, if \(q_0q_1\) is an edge or \(q_0\) has at least four guards outside \(B\), take all \(W\). Otherwise \(q_0\) has exactly three guards outside \(B\), and both members of \(Q\) see \(v\) because \(\tau(c)=2\). Two guards of \(q_0\) are \(c,v\), leaving at most one neighbor in \(W\), which we exclude. Further, when \(w\) misses \(q_1\) we may retain \(q_0\) instead, since \(q_1\) then loses at most \(c\).
+
+Consequently for every \(w\in W'\) we can give \(w\) a guard in each of \(P,Q\) that it meets, and only \(w\) can be short of guards. A neighbor off \(B\) is already a guard, since \(w\) misses \(a,c\). In that case, failure means \(w\) sees neither pair, giving \(\tau(w)\le d+\lfloor d/2\rfloor\) since \(Y\) induces a matching. Otherwise all neighbors of \(w\) lie in \(Y\) and at most one pair. The resulting rank is at most \(d+1\), as each vertex in \(Y\) has \(B\)-degree at most one. We obtain at least \(2d-1\) distinct ranks on \(W'\cup Y\) in \[
+    [4,d+2+\lfloor d/2\rfloor],
+\] an interval of only \(d-1+\lfloor d/2\rfloor\) integers. This contradiction proves the lemma. \nobreak\hfill\(\square\)
+
+\Needspace{6\baselineskip}\section{Removing unsupported edges}\label{removing-unsupported-edges}
+
+The \emph{triangle support} of a graph is the spanning subgraph \(J\) obtained by deleting all edges in no triangle. Every triangle survives, so ranks and \(q\) are unchanged. Every set omittable in \(J\) is omittable in the original graph, even though \(J\) need not be connected. Since every incident edge of \(J\) occurs in a triangle, \[
+ d_J(v)\le 2\tau(v).
+ \tag{4}
+\]
+
+Assume \(q>h\) and \(q\ge3\). If \(h'\) is the number of high vertices of \(J\), then \[
+ q-2\le h'\le h\le q-1 .
+\] When \(h'=q-2\), we work on \(J\) from \S{}5 onwards. Otherwise \(h'=h=q-1\), the high vertices in \(J\) and \(G\) coincide, and each has rank at least two by (4). In this latter case we return to \textbf{the original graph} \(G\).
+
+Suppose first that \(G\) has a low vertex \(t\) of positive rank. It has degree two, with adjacent neighbors. If at least one neighbor is low, (1) with \(C=\{t\}\) gives \(1+\lceil(h-1)/2\rceil=\lceil q/2\rceil\) omissions. When both neighbors are high we call \(t\) an \emph{ordinary tip}, and call its two neighbors its \emph{roots}. We use the following lemma, also needed on a possibly disconnected graph in \S{}5.
+
+\Needspace{4\baselineskip}\noindent\textbf{Lemma 2.} Suppose \(q=h+1\), \(\tau(v)\ge2\) for every \(v\in H\), and a vertex \(t\) of degree two has adjacent neighbors \(x,y\in H\). There is an omittable set of size at least \(\lceil q/2\rceil\). Neither connectivity nor injectivity of the ranks on \(H\) is required.
+
+\noindent\emph{Proof.} Suppose not. Put \(U=H\setminus\{x,y\}\), so \(q=|U|+3\). Every omittable \(S\subseteq U\) remains omittable after adjoining \(t\), since no vertex of \(U\) sees \(t\). Thus \(2|S|\le|U|\).
+
+Choose a maximum cut \(A,B\) of \(G[U]\). Every vertex has at least as many neighbors across as on its own side, so its total degree at least three gives it two neighbors outside its own side. Hence each side is omittable, forcing \(|A|=|B|\). The cross-degree inequality is strict at every vertex: moving a tied vertex would give another maximum cut with unequal sides.
+
+Call \(z\in B\) fragile if it has exactly two neighbors outside \(B\), and define \(F_B\) and \(F_A\) accordingly. Strictness and the degree condition force each fragile vertex to have exactly one same-side neighbor, two cross-neighbors, and no other neighbors. Its rank is at most three. In particular, if \(v\in A\) has at least two neighbors outside \(B\), it must see a vertex of \(F_B\), since otherwise \(B\cup\{v\}\) would be omittable. The same holds with the colors exchanged.
+
+Every \(v\in A\) has at least two neighbors in \(B\). Indeed, if it had at most one, strictness would leave it with at most one neighbor in \(U\). Since its total degree is at least three, it would see some \(z\in F_B\) by the preceding observation. But \(z\) is cubic with \(\tau(z)\ge2\), so every neighbor of \(z\) is adjacent to another neighbor of \(z\). All those neighbors lie in \(U\), giving \(v\) a second neighbor there. The same argument applies on the other side.
+
+The set \(A\cup\{x,y\}\) is large enough, and every vertex of \(A\) still sees two retained vertices. One of the roots must therefore have no neighbor outside this set except \(t\). The same holds for \(B\cup\{x,y\}\), and the two roots singled out must differ, since each root has degree at least three. Relabel so that \[
+N(x)\subseteq A\cup\{t,y\},\qquad N(y)\subseteq B\cup\{t,x\}.
+\] It follows that \(\tau(x)=1+e(N_A(x))\). The induced graph in this expression has an edge. Each endpoint \(v\) of any such edge sees both \(x\) and its other endpoint outside \(B\); hence it sees \(F_B\). Thus \(F_B\ne\varnothing\); if it is a singleton, all these endpoints lie among the two cross-neighbors of that single vertex. There is then at most one edge, so \(\tau(x)=2\). We have \[
+|F_B|+\mathbf{1}_{\tau(x)\le 3}\ge2,\qquad
+|F_A|+\mathbf{1}_{\tau(y)\le 3}\ge2 .
+\] This accounts for at least four distinct high vertices of rank at most three. All vertices outside \(H\) have rank zero or one, so \(q\le4+(h-4)=h\), a contradiction. \nobreak\hfill\(\square\)
+
+\Needspace{6\baselineskip}\section{A high vertex with an external guard}\label{a-high-vertex-with-an-external-guard}
+
+It remains in the case \(q=h+1\) of \S{}3 to treat the situation in which all low ranks are zero. Here we use connectedness to retain one edge not in the triangle support.
+
+\Needspace{4\baselineskip}\noindent\textbf{Lemma 3.} Let \(G\) be connected. Let \(H\ne\varnothing\) be its vertices of degree at least three, with \(h=|H|\). Suppose the triangle counts take \(h+1\) distinct values, every vertex outside \(H\) has triangle count zero, and every vertex of \(H\) has triangle count at least two. Then \(G\) has an omittable set of size at least \(\lceil(h+1)/2\rceil\).
+
+\noindent\emph{Proof.} There is a vertex outside \(H\), and the ranks \(\tau(v)\), \(v\in H\), are distinct. Connectivity gives an edge \(sz\) with \(s\in H,\ z\notin H\). Delete from \(G[H]\) all edges in no triangle of \(G[H]\), calling the resulting graph on \(H\) simply \(F\). All triangles of \(G\) lie in \(H\), and every edge of every triangle survives. Hence \(\tau_F=\tau_G\) on \(H\), every edge of \(F\) is supported by a triangle in \(F\), and \(\delta(F)\ge3\). We will always retain every vertex outside \(H\), in particular \(z\). It suffices to retain at most \(\lfloor(h-1)/2\rfloor\) vertices of \(H\), using only edges in \(F\) and the edge \(sz\) to justify the omissions. There are at most two cubic neighbors of \(s\) in \(F\) since each has rank 2 or 3.
+
+Put \(K=F-s\). In the first two cases we find a two-coloring of \(K\) in which every vertex has at least two opposite-colored neighbors and two neighbors of \(s\) have different colors. Then retain the smaller class. A vertex in the other class has its two required neighbors, and \(s\) has \(z\) and a retained neighbor in \(K\).
+
+We repeatedly use two rules. First, a partial coloring can be fixed and completed by maximizing the number of crossing edges on the graph being colored. At any free vertex at least half the incident edges then cross. Second, take a simple path starting at a prescribed root. If its last vertex has three neighbors earlier on this path, two have indices of the same parity. Truncate the path at the later of these two neighbors and append the former last vertex. Coloring alternately from the root gives the root at least one opposite neighbor and every other vertex on the new path at least two, since its last vertex sees both chosen earlier neighbors. We call this colored path an \emph{arm}. The root may itself be one of those two neighbors.
+
+\Needspace{6\baselineskip}\subsection{No cubic neighbor of the hub}\label{no-cubic-neighbor-of-the-hub}
+
+Here \(\delta(K)\ge3\). There is an edge \(ab\) between two neighbors of \(s\) having different ranks \textbf{in \(K\)}. Indeed, let \(L=F[N_F(s)]\). This graph has an edge, and \(\tau_F(v)=\tau_K(v)+d_L(v)\) for every \(v\in L\). If the ranks in \(K\) were equal across each edge of \(L\), a vertex of maximum degree \(d\) in \(L\) and its \(d\) neighbors would have a common rank in \(K\). Their \(L\)-degrees are in \(\{1,\ldots,d\}\), forcing two ranks in \(F\) to coincide.
+
+Orient the edge so \(\tau_K(a)>\tau_K(b)\); then some triangle \(axy\) in \(K\) avoids \(b\), since triangles using the edge \(ab\) contribute equally at its ends. If \(ab\) lies on an even cycle, fix an alternating coloring there. Otherwise in \(K-a\), \(b\) cannot reach \(x\) or \(y\): a shortest path to the pair and its extension over \(xy\) yield paths of both parities; the even one closes through \(a\) and \(b\).
+
+Let \(X,Y\) be the distinct components of \(K-a\) containing \(x,b\), respectively. In \(X\cup\{a\}\) take a longest simple path starting at \(a\). Its end is in \(X\) and has at least three neighbors on the path, so the path rule gives a colored arm from \(a\). In \(Y\) take a longest simple path from \(b\), indexing \(b\) by zero. Its end has at least two neighbors earlier on the path; only \(a\) can be an outside neighbor. If no two earlier neighbors have the same index parity, there are exactly two, one with odd index, and the end is adjacent to \(a\). Following the path to this odd-indexed neighbor, going directly to the end, then to \(a\) and \(b\), gives the excluded even cycle through \(ab\). Thus we also have an arm from \(b\). Orient the two arms oppositely at \(a,b\); the edge \(ab\) completes their requirements. In either outcome, complete the pinned coloring by the maximum-cut rule.
+
+\Needspace{6\baselineskip}\subsection{One cubic neighbor}\label{one-cubic-neighbor}
+
+Write \(e\) for this neighbor and \(J=K-e\). The two neighbors of \(e\) in \(K\) are \(a,b\), where \(a\) can be chosen adjacent to \(s\) by support of \(se\). Every other vertex of \(K\) has degree at least three in \(K\). In \(J\) the terminals \(a,b\) have degree at least two and every other vertex has degree at least three. We pin \(a,b\) white and \(e\) black. An even-length simple \(a,b\)-path in \(J\) suffices, by alternating along it. Assume there is no such path.
+
+Let \(R\) consist of \(a,b\) and all vertices on simple \(a,b\)-paths in \(J\). For any two distinct \(i,j\in R\) there are disjoint paths in \(R\) joining the terminals to \(i,j\) in some order, allowing zero lengths. If \(i,j\) lie on one path, take its prefix and suffix. Otherwise take an \(a,b\)-path through \(i\) and another through \(j\); from the prefix to \(j\) on the latter take its last contact with the first path. The contact is different from \(i\); connect the terminals to it and \(i\) on the first path and prolong the former connection to \(j\). With no \(a,b\)-path, \(R\) consists of the two terminals and the assertion is immediate.
+
+No edge within \(R\) lies on a triangle of \(J\): use the disjoint paths to its ends and connect directly or through the third vertex to get both parities. If that third vertex already lies on one terminal path, truncate there, and connect to the opposite end directly or via the end just cut away. Also no vertex sees both terminals, since that would give a path of length two.
+
+Call \(i\in R\) a branch if it has a neighbor outside \(R\) in \(J\). A component of \(J-R\) joins at most one vertex in \(R\): otherwise a path through that component splices into the two disjoint terminal paths, putting internal vertices in \(R\). Suppose there is at most one branch. Call a nonbranch nonterminal in \(R\) free. A free vertex exists: choose a nonbranch terminal and a neighbor other than the other terminal. If this neighbor is a branch, the other terminal is not a branch, and has a nonterminal neighbor different from the branch, since the terminals have no common neighbor.
+
+At every free vertex \(i\) all \(J\)-neighbors are in \(R\) and independent, and \(i\) is not adjacent to \(e\). Support in \(F\) therefore forces every edge from \(i\) to a \(J\)-neighbor to lie on a triangle using \(s\). Thus \(\tau_F(i)=d_J(i)\ge3\). Choose a free vertex with greatest rank \(d\). Among its \(d\) neighbors at most one is a terminal and at most one a branch. The remaining at least \(d-2\) are free with distinct ranks in \(\{3,\ldots,d-1\}\), which has only \(d-3\) positions. This is impossible.
+
+Take two distinct branches and disjoint terminal paths reaching them. Prolong each path as far as possible through a component attached to its branch. Its end has at least three neighbors earlier on the path since no other attachment is possible. Apply the path rule at both ends, starting from white terminals. The two resulting arms are disjoint. Adding the black vertex \(e\) completes the pins; the first rule finishes the coloring of \(K\).
+
+\Needspace{6\baselineskip}\subsection{Two cubic neighbors: keep the hub instead}\label{two-cubic-neighbors-keep-the-hub-instead}
+
+Call the cubic neighbors \(x,y\), of ranks 2 and 3 respectively. They cannot be adjacent: if they were, the complete neighborhood of \(y\) would put \(x\) in a four-clique, giving it rank 3. Put \(W=H\setminus\{s,x,y\}\). Write the other neighbors of \(x\) as \(p,q\), and of \(y\) as \(r,t\). Mark vertices of \(W\) adjacent to \(s\). The vertices \(r,t\) are marked and adjacent. The two pairs cannot coincide since the first pair would then also give rank 3. Label them so that \(p\) is marked and any shared vertex is \(p=r\); this is possible by support of \(sx\) and the fact that each member of the second pair is marked. The rank of \(x\) gives exactly two possibilities:
+
+\begin{itemize}
+\tightlist
+\item
+  \(q\) is marked and \(pq\) is absent;
+\item
+  \(q\) is unmarked and \(pq\) is present.
+\end{itemize}
+
+Every vertex of \(W\) has degree at least four in \(F\), since ranks 2 and 3 have been used. In particular \(q\) has at least two neighbors in \(W\) other than \(p\), because it does not see \(y\) and sees precisely one of \(s,p\). When \(p\ne r\) and \(q\) is marked, \(p\) also has at least two neighbors in \(W\) other than \(q\). Every unmarked vertex of \(W\) other than \(q\) has at least four neighbors in \(W\), and every edge at such a vertex in \(W\) has a supporting triangle wholly in \(W\): it sees none of \(s,x,y\).
+
+We will color \(W\) so \(p,q\) are opposite and \(r,t\) are opposite, with at least one opposite neighbor for each marked vertex, and at least two for each unmarked vertex. A partial coloring already satisfying these local requirements on its pinned vertices, and including both pairs, suffices. Every unpinned vertex has degree at least three in \(W\), so the first rule applies. We may orient \(r,t\) last, provided that if both are already pinned, they have opposite colors: their edge supplies the requirement at both of them.
+
+\noindent\textbf{A path choice.} Fix a color at a starting vertex \(a\), and let \(b\) be another vertex to be avoided on the first step. Consider a region containing \(a\) but not \(b\), with all its other vertices unmarked of degree at least four in \(W\), and with all neighbors in \(W\) outside the region marked. Suppose \(a\) has at least two neighbors in \(W\) other than \(b\). Take a longest simple path from \(a\) inside the region. If it has length zero, any of the two or more allowed external neighbors serves as an exit of prescribed color opposite to \(a\). If it has positive length and the end sees at least three earlier vertices, the path rule gives an internal arm. Otherwise its end has at least two distinct neighbors outside the region, since every neighbor inside the region is already on the path. Choose any one as an exit and extend the alternating coloring by this final edge. In every case \(a\) gains an opposite neighbor different from \(b\); all other vertices pinned by the construction meet their requirements. Either no external vertex is used, or there are at least two choices of a single marked exit, all with the same demanded color. Only the first step is required to avoid \(b\).
+
+Set \(p\) white and \(q\) black.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{If \(p=r\) or \(pq\) is an edge}, use the path choice at \(q\), with \(b=p\), on the region consisting of \(q\) and all unmarked vertices. If \(p=r\), the pair \(p,t\) must be white, black respectively; avoid whichever of the two vertices conflicts with the exit color. If \(p\ne r\), avoid \(p\) as an exit; at most one of \(r,t\) is then touched. When \(q\) is unmarked, the edge \(qp\) supplies a second crossing distinct from the first step of the path. The marked vertex \(p\) uses either \(q\) or its partner \(t\). Orient the second pair and complete the coloring.
+\item
+  \textbf{Otherwise \(p\ne r\) and \(p,q\) are marked and nonadjacent.} Let \(C\) consist of \(p,q\) and all unmarked vertices; it excludes both \(r,t\). If there is a path in \(C\) from \(p\) to \(q\), use an odd-length one if available. Given an even-length one, its penultimate vertex is unmarked and the last edge has a supporting triangle in \(W\). Detouring through the third vertex makes the path odd. If the third vertex already occurs on the path, truncate there, then choose between going straight to \(q\) and going via the former penultimate vertex. The resulting odd path uses at most one vertex outside \(C\), so it meets at most one of \(r,t\). Alternate along it and orient the second pair.
+
+  If there is no such path in \(C\), use the path choice at \(p\) and \(q\) in their distinct components of \(F[C]\), avoiding the other on the first step. Neither component has a neighbor in the rest of \(C\). The two regions are disjoint and all exits are outside \(C\). If at most one arm uses an exit, there is no conflict. Otherwise, if one menu of exits includes a site outside \(\{r,t\}\), use that site and choose a different exit for the other arm. If both menus are exactly \(\{r,t\}\), choose the same exit for equal demanded colors and different exits for different colors. This permits the required orientation of \(r,t\).
+\end{enumerate}
+
+Finally retain \(s\) and the smaller color class of \(W\). Both cubic vertices see \(s\) and one retained member of their own pair. All omitted vertices of \(W\) have two guards, counting \(s\) for marked vertices. The retained high count is at most \[
+  1+\lfloor(h-3)/2\rfloor=\lfloor(h-1)/2\rfloor.
+\] This completes the proof. \nobreak\hfill\(\square\)
+
+\Needspace{6\baselineskip}\section{Two extra ranks and the first finite lemma}\label{two-extra-ranks-and-the-first-finite-lemma}
+
+From now on \(G\) denotes the graph on the triangle support in the remaining case of \S{}3, and \(H,h\) refer to this graph. Thus \[
+ q=h+2,\qquad \text{every edge lies in a triangle}.
+ \tag{5}
+\] No connectedness assumption is made on this graph. Both low ranks occur, and the high ranks are distinct integers at least two. Every vertex of rank zero is isolated; every other low vertex has degree two and belongs to exactly one triangle.
+
+If \(q\) is even, delete all isolated vertices. This changes neither high vertices nor positive ranks and decreases \(q\) by exactly one. There remains a vertex of degree two and rank one. Use the positive-low argument of \S{}3, namely (1) or Lemma 2, on this smaller graph. Since \(\lceil(q-1)/2\rceil=q/2\), this suffices. We may thus suppose \(q\) is odd and at least three.
+
+\Needspace{6\baselineskip}\subsection{Counting triangles involving low vertices}\label{counting-triangles-involving-low-vertices}
+
+Suppose the desired inequality fails. The bound \(2|C|-|R|\le1\) from (1) rules out a triangle of three low vertices, by taking one of them for \(C\). A triangle with just one high vertex has two degree-two vertices adjacent only to each other and the high vertex. There is at most one such triangle: choosing a low vertex from each of two would violate (1).
+
+Let \(C\) consist of all ordinary tips and one low vertex of the one-high triangle if it exists. This set is independent. For \(i\in H\) set \[
+ J=G[H],\qquad r_i=\tau_J(i),\qquad b_i=\tau(i)-r_i.
+\] Every triangle at \(i\) not wholly in \(H\) contributes precisely one neighbor in \(C\), and each such neighbor contributes one triangle. Thus \(b_i=d_C(i)\); call it the \emph{bonus} at \(i\). Taking \(R=\{i\in H:b_i>0\}\), we have \[
+  2|C|-|R|=\sum_{a\in C}(2-d_H(a))+\sum_{i\in R}(b_i-1)\le1 .
+ \tag{6}
+\] Consequently \(b_i\in\{0,1,2\}\), at most one bonus equals two, and some bonus is positive.
+
+For every \(i\) with \(b_i>0\) and every prescribed \(e\in H\), we can choose a \emph{partner} \(j\) with \(b_j>0\), either \(j=i\) or \(ij\in E(J)\), and a vertex \(a\in C\) whose high neighbors are exactly \(\{i,j\}\). If \(b_i=2\), we can moreover insist \(j\notin\{i,e\}\). Indeed in this case (6) leaves no one-high triangle, and the two ordinary tips at \(i\) must have different other roots, since a second repeated incidence would violate (6).
+
+Call a set \(K\subseteq H\) \emph{feasible} if \[
+  d_K(i)+b_i\ge2\qquad(i\in H\setminus K).
+ \tag{7}
+\] We have two ways to finish:
+
+\begin{itemize}
+\tightlist
+\item
+  If \(2|K|+2\le h\), omit \(H\setminus K\). All vertices of \(C\) remain as guards.
+\item
+  If \(2|K|\le h\) and \(K\) contains \(i\) and its partner \(j\), omit \(H\setminus K\) and also the corresponding \(a\). Its two neighbors remain, and no omitted high vertex is adjacent to it.
+\end{itemize}
+
+Both give at least \(\lceil(h+2)/2\rceil\) omissions.
+
+\Needspace{6\baselineskip}\subsection{The small graphs}\label{the-small-graphs}
+
+\noindent\textbf{Lemma 4 (finite).} Let \(J\) be any graph on \(h\in\{1,3,5,7\}\) vertices. Suppose the bonuses are in \(\{0,1,2\}\), are not identically zero, and include at most one two. Suppose the numbers \(r_i+b_i\) are distinct and at least two. Then at least one of the following holds:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  There is a feasible \(K\) with \(2|K|+2\le h\).
+\item
+  There are \(i,e\) with \(b_i>0\) such that \textbf{for every} \(j\) satisfying \[
+   b_j>0,\qquad (j=i\ \text{or}\ ij\in E(J)),\qquad
+   b_i=2\ \Longrightarrow\ j\notin\{i,e\},
+  \] there is a feasible \(K\) containing \(i,j\) with \(2|K|\le h\).
+\end{enumerate}
+
+In the second alternative \(K\) may depend on \(j\). The partner argument guarantees a suitable \(j\) in the application. Thus this lemma settles \(q=3,5,7,9\) under (5).
+
+\noindent\textbf{Finite verification.} A direct test is to loop over graphs \(J\), assign the bonuses, reject the assignments violating the hypotheses and check the two alternatives by enumerating subsets of the allowed sizes. We describe how the formal proof compresses this test.
+
+For each order, coverage by a catalogue of adjacency matrices is proved up to relabeling. Starting with smaller graphs, extend an old representative by one vertex with each possible vector of contacts, and check a permutation identifying the extension with a representative at the new order. This suffices by deleting any vertex of a given graph, relabeling what remains, and restoring the contact vector. Coverage does not depend on a claim that the representatives are pairwise nonisomorphic. For the four orders above the catalogues have \(1,4,34,1044\) entries respectively.
+
+The certificate for a representative is a ternary tree. At an internal node choose a vertex \(i\) and test \(b_i=0,1,2\). A branch may be skipped only when it produces a rank below two, repeats a rank at a different assigned vertex, or gives a second bonus of two. Along the actual assignment none of these rejections is possible. A terminal node must certify one of the following:
+
+\begin{itemize}
+\tightlist
+\item
+  every bonus has been set to zero, contradicting the hypotheses;
+\item
+  a feasible set in the first alternative;
+\item
+  a choice of \(i,e\) in the second alternative and a feasible set for each still possible \(j\).
+\end{itemize}
+
+In verifying feasibility we count unassigned bonuses as zero. A candidate partner is excluded only if it is neither equal nor adjacent to \(i\), has bonus known to be zero, or is forbidden by an already established double bonus at \(i\). Thus a terminal node does not assume future assignments. The trees have \(1{,}982\) branching nodes in total, with \(3{,}958\) rejected branches, one all-zero leaf, \(468\) leaves of the first kind of feasible set and \(620\) of the second. These are counts of tree entries, not of graph isomorphism classes. The proof checks acceptance for every representative and proves that the simultaneous failure of the two alternatives is incompatible with acceptance. \nobreak\hfill\(\square\)
+
+\Needspace{6\baselineskip}\section{A nine-vertex lemma for both remaining small odd cases}\label{a-nine-vertex-lemma-for-both-remaining-small-odd-cases}
+
+Fix any graph \(J\) on nine vertices \(F\). Let \(U\) and \(A\) be disjoint subsets of \(F\). For \(i\in F\), put \(r_i=\tau_J(i)\), \(d_i=|N_J(i)\setminus U|\), and let \(e_i=\deg_J(i)\). Define the following upper estimates and demands: \[
+ b_i=\begin{cases}r_i&i\in U,\\
+ r_i+2d_i+1+\mathbf{1}_{i\in A}&i\notin U,\end{cases}
+ \qquad
+ c_i=\begin{cases}
+ 0&i\in A,\\
+ 2&i\in U,\\
+ 0&i\notin A\cup U,\quad e_i\le1,\\
+ 1&\text{otherwise}.
+ \end{cases}
+\]
+
+\Needspace{7\baselineskip}\noindent Assume:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  The \(r_i\) for \(i\in U\) are distinct integers at least two.
+\item
+  For each integer \(t\ge1\), at most \(t-1\) of the \(b_i\) are at most \(t\).
+\item
+  If \(A\ne\varnothing\), at most five vertices of \(U\) have \(r_i\le7\).
+\end{enumerate}
+
+\Needspace{4\baselineskip}\noindent\textbf{Lemma 5 (finite).} Under these hypotheses, there are three vertices \(K\subseteq F\) such that every \(i\in F\setminus K\) has at least \(c_i\) neighbors in \(K\).
+
+The second hypothesis is the ordinary counting obstruction to fitting distinct integers at least two below the upper estimates. Equivalently, sorting the nine estimates increasingly as \(b_{(1)},\ldots,b_{(9)}\), one needs \(b_{(j)}\ge j+1\) at every position. Thus only \(1\le t\le9\) can supply a contradiction.
+
+\noindent\textbf{Finite verification.} Of the \(\binom93=84\) triples, let \(\mathcal P_j(i)\) consist of those that either contain \(i\) or contain at least \(j\) neighbors of \(i\). An exhaustive test for each \(J\) runs over the disjoint choices \(U,A\); if hypotheses 1--3 pass, it checks \[
+     \bigcap_{i\in F}\mathcal P_{c_i}(i)\ne\varnothing.
+\] The following compression avoids constructing a separate proof for every labeled graph and every pair \(U,A\).
+
+Delete a maximum-degree vertex, labeled \(8\), and then a maximum-degree vertex of the remaining graph, labeled \(7\). Relabel what remains by the seven-vertex catalogue of \S{}5. Try the \(2^{15}\) possible extensions of each representative, with the first seven bits for edges \(i7\) where \(0\le i<7\), and the last eight for \(i8\) where \(0\le i<8\). Use only extensions passing both maximum-degree tests. This covers all nine-vertex graphs, allowing repetitions even when there are ties. The \(1{,}044\) representatives give \(34{,}209{,}792\) bit positions in all, of which \(1{,}891{,}501\) pass the degree order. These figures describe the computation; they are not assumptions in the proof.
+
+A certificate is evaluated as a word with one bit for each extension of a fixed representative. At each bit the following rules suffice:
+
+\begin{itemize}
+\tightlist
+\item
+  A triple suffices if every vertex outside it is known to lie in \(A\), sees two members of the triple, or is known not to lie in \(U\) and either sees one member or has \(e_i\le1\). A rank \(r_i\le1\) alone rules out membership in \(U\) by hypothesis 1. Lists of candidate triples are tested by disjunction.
+\item
+  A split on whether \(i\in U\) or whether \(i\in A\) requires success on both branches.
+\item
+  Two confirmed members of \(U\) with equal ranks violate hypothesis 1. For hypothesis 2 one may exhibit \(t\) distinct vertices with upper bounds at most \(t\). In bounding \(d_i\) from above one may exclude only confirmed members of \(U\), and the extra unit for membership in \(A\) must be allowed unless ruled out.
+\item
+  A confirmed member of \(A\) together with six confirmed members of \(U\) of rank at most seven violates hypothesis 3.
+\end{itemize}
+
+The formal checker proves pointwise soundness of the rules and checks that, for every representative, the union of the failed-order mask and the successful-certificate mask covers all of the low \(2^{15}\) bit positions. Catalogue coverage and the two deletions then prove the assertion for every \(J\). \nobreak\hfill\(\square\)
+
+\Needspace{6\baselineskip}\subsection{\texorpdfstring{Application when \(q=11\)}{Application when q=11}}\label{application-when-q11}
+
+Here \(h=9\). Take \(F=H\), \(J=G[H]\), and let \(U\) be the vertices with zero bonus in \S{}5. Let \(A=\varnothing\). The \(b_i\) in Lemma 5 are upper estimates, not the bonuses of \S{}5. Indeed on \(U\) the true rank is \(r_i\). Elsewhere it is at most \(r_i+2d_i+1\): a bonus of one is immediate, and a bonus of two has a distinct partner with positive bonus by (6), so \(d_i\ge1\). Distinct true ranks at least two give hypotheses 1 and 2; the third is vacuous.
+
+Take the triple \(K\) from Lemma 5. A vertex outside \(K\) with zero bonus sees two members of \(K\). One with positive bonus and internal degree at least two sees at least one. At internal degree at most one we have \(r_i=0\), so the bonus is at least two. Thus (7) holds, and omitting \(H\setminus K\) gives six omissions.
+
+\Needspace{6\baselineskip}\subsection{\texorpdfstring{Application when \(q=13\)}{Application when q=13}}\label{application-when-q13}
+
+Here \(h=11\). A degree-two vertex with a low neighbor could be omitted along with six of ten high vertices avoiding its high neighbors, by Lemma 1. Hence we may assume all positive low vertices are ordinary tips. Choose a tip \(t\) with roots \(a,b\) so that the unique possible double bonus lies at a root. This is possible by (6), and any tip works if there is no double bonus.
+
+Put \(F=H\setminus\{a,b\}\), \(J=G[F]\), and \[
+ U=\{i\in F:N_G(i)\subseteq F\},\qquad
+ A=\{i\in F:i\sim a\text{ and }i\sim b\}.
+\] In defining \(U\) we exclude vertices with any neighbor outside \(F\), including a low one. The true ranks on \(U\) equal \(r_i\). For \(i\notin U\), triangles not wholly in \(F\) have three possible forms: one root and a neighbor in \(F\setminus U\), giving at most \(2d_i\); both roots, giving at most \(\mathbf{1}_{i\in A}\); or a low vertex, giving at most one by the choice of \(t\). These give exactly the upper estimates of Lemma 5. Hypotheses 1 and 2 follow. If six vertices of \(U\) had rank at most seven, each root would have at most four high neighbors and rank at most \(\binom42+2=8\). This would put eight distinct ranks in \([2,8]\), proving hypothesis 3.
+
+Let \(K\) be the resulting triple. Omit \(t\) and \(F\setminus K\), seven vertices in all. The roots remain to guard \(t\). Each omitted high vertex in \(A\), or of degree at most one in \(J\), has at least two external guards; every other one outside \(U\) has at least one. No vertex of \(F\) sees \(t\), so these guards remain available. The neighbors in \(K\) therefore suffice to make up every remaining deficit.
+
+\Needspace{6\baselineskip}\section{High vertices with disjoint pairs of roots}\label{high-vertices-with-disjoint-pairs-of-roots}
+
+It remains to handle (5) for odd \(q\ge15\). Thus \(h=2m+1\), \(m\ge6\), and the desired number of omissions is \(m+2\). Suppose no such omission is possible.
+
+Each degree-two vertex is an ordinary tip. Otherwise one could omit it and, by Lemma 1, \(m+1\) of \(2m\) high vertices not adjacent to it. Two distinct tips cannot share a root: they are independent, and at least \(2m-2\ge10\) high vertices meet neither. Lemma 1 gives \(m\) omissions among those, and the tips give two more. The pairs of roots therefore form a matching. Each root has its tip as its only low neighbor, so besides its partner it has another high neighbor.
+
+\Needspace{6\baselineskip}\subsection{At least two tips}\label{at-least-two-tips}
+
+Choose two tips and their pairs of roots. Color \(H\) so each pair is monochromatic and each of the four roots has an opposite high neighbor. If no edge joins the pairs, put all four roots in one color and the remaining high vertices in the other. Otherwise take an edge between the pairs, color the pairs oppositely, and consider the two roots not on the chosen edge. Each still needing an opposite neighbor has a candidate outside these pairs. If both need one and no distinct choices are possible, each has just one candidate and hence only two high neighbors. Each would have rank exactly two: among its three neighbors the tip sees only the partner. This contradicts distinctness. Therefore the coloring exists.
+
+Maximize the crossing count of \(G[H]\) subject to these conditions. For each color omit that entire color and the selected tips whose roots have the other color. A selected root being omitted sees its own tip and an opposite high neighbor. A vertex other than these four roots that can change color while preserving the conditions has at least as many opposite as same-color high neighbors and retains all its low neighbors; this gives two guards. If a change is forbidden, that vertex is the sole opposite neighbor of a selected root. The edge to the root is supported by a triangle. Its third vertex cannot be low, since the root sees only its own tip among low vertices, nor can it be another opposite neighbor of the root. It is therefore a second guard. Both omission sets are legal and their sizes sum to \(h+2=2m+3\), a contradiction.
+
+\Needspace{6\baselineskip}\subsection{One tip and the constrained cut}\label{one-tip-and-the-constrained-cut}
+
+There must be at least one tip. From now on let \(t\) be the only one; all other low vertices are isolated. For the rest of the proof \(p,q\) denote its two roots, with \(q(G)\) written out if needed. Take a cut \(H=A\sqcup B\) maximizing the number of crossing edges subject to \[
+   p,q\in A,\qquad d_B(p),d_B(q)\ge1 .
+\] This is feasible by putting every nonroot in \(B\). A root is \emph{light} if it has exactly one neighbor in \(B\); this neighbor is an \emph{anchor}. Let \(L\) be the light roots and \(X\) the anchors. The free vertices are the nonroots of \(A\) and the nonanchors of \(B\).
+
+Every free vertex has at least as many neighbors across the cut as on its own side. As it has degree at least three and no neighbor outside \(H\), at least two of its neighbors are across. An anchor sees a root and also a second member of \(A\) supporting that edge in a triangle. Thus \(A\) and \(B\cup\{t\}\) are both omittable. Failure requires \[
+ |A|=m+1,\qquad |B|=m .
+ \tag{8}
+\] The crossing advantage is strict at each free vertex, since a tied flip would give a maximum cut violating (8).
+
+We have \(|X|\le1\). Indeed, if both roots are light and each has a nonroot neighbor in \(A\), reverse the colors of all nonroots. The cut remains feasible, and the number of crossing edges cannot fall: at each root we gain at least as many as we lose. But the new root side has \(m+2\) vertices. Otherwise, when both roots are light, one has only the tip, its anchor and the other root as neighbors. Its rank is at least two, so the other root sees the same anchor, and the first root has rank two.
+
+A free vertex of crossing degree two will again be called \emph{fragile}. By strictness it has just one neighbor on its own side, its \emph{mate}, and rank two or three. There are at most two such vertices. If there are two, they are nonadjacent since the one of rank three has a complete neighborhood. Every other high vertex then has rank and degree at least four, and there is at most one light root by the preceding paragraph.
+
+We use the following notation in each case: \[
+ \begin{aligned}
+ T&=\{b\in B:d_A(b)=2\},\qquad k=|L|,\quad s=|T\cap X|,\\
+ E&=\{a\in A\setminus\{p,q\}:N_T(a)\ne\varnothing\},\\
+ U&=A\setminus(\{p,q\}\cup E).
+ \end{aligned}
+ \tag{9}
+\] The members of \(T\) are the fragile vertices in \(B\) and the \emph{tight} anchors. Each tight anchor exposes at most one nonroot in \(A\), since it sees a root. When \(k=2\), the shared anchor, if tight, exposes no nonroot.
+
+Each \(a\in U\) has \(d_A(a)\le1\), since otherwise it could join the omitted set \(B\cup\{t\}\). Similarly every nonanchor in \(B\) missing all fragile vertices in \(A\) has \(B\)-degree at most one: otherwise it could join the omission \(A\), as no light root would lose its unique opposite neighbor. We call a vertex with one neighbor on its own side a \emph{leaf} of that side; with none it is an \emph{isolate} of that side. These terms do not refer to degrees in the whole graph.
+
+\Needspace{6\baselineskip}\subsection{Exchanges used in the six cases}\label{exchanges-used-in-the-six-cases}
+
+\noindent\textbf{Two leaves in \(A\).} Suppose two nonadjacent vertices \(i,j\in U\) have an \(A\)-neighbor each and a common \(B\)-neighbor \(y\). Try omitting \[
+        (B\setminus\{y\})\cup\{i,j,t\}.
+ \tag{10}
+\] The new vertices see \(y\) and their respective mates, and \(t\) sees both roots. A vertex \(z\) that now lacks two guards must miss \(y\) and have exactly three \(A\)-neighbors including both \(i,j\), since neither meets \(T\). We call such a vertex a \emph{blocker}. Repeating with \(z\) retained instead of \(y\) forces another blocker, nonadjacent to \(z\). In particular each such pair \(i,j\) requires two distinct common neighbors of crossing degree three.
+
+If a blocker has \(B\)-degree at most one, its rank is at most five: its \(A\)-triple spans at most two edges, and at most three triangles use the possible mate. If it sees three pairwise nonadjacent leaves in \(A\), the bound improves to three. These observations will let us count pairs of leaves by their blockers.
+
+\noindent\textbf{A fragile vertex in \(A\).} Let \(a\in A\) be fragile, with mate \(u\) and \(B\)-neighbors \(C=\{b,c\}\). Suppose a leaf \(x\in U\setminus\{a,u\}\) sees a member of \(C\), say \(b\). Use (10) with \(a,x\) and \(y=b\). Even if \(a\notin U\), a blocker of crossing degree two is impossible. It would have to be \(c\), missing \(b\) and seeing \(a\) but not \(x\). It cannot be fragile, since two fragile vertices are nonadjacent, so it is a tight anchor. Its \(A\)-neighbors would be \(a\) and a light root. But \(\tau(a)\ge2\) and \(bc\notin E(G)\) force \(b,c\) both to see \(u\), making \(u\) that light root, an impossibility.
+
+The only remaining blocker is \(c\) of crossing degree three, seeing \(x\) and missing \(b\). Reverse the choice of retained vertex. Both members of \(C\) have \(A\)-neighborhood exactly \(\{a,u,x\}\), and \(\tau(a)=2\). Neither is an anchor, since the only possible root \(u\) sees both. Each has at most two neighbors in \(B\) by strictness, so each has rank at most seven: at most two edges in the \(A\)-triple, at most one in its \(B\)-neighborhood, and at most four across because none of these \(B\)-neighbors sees \(a\). There is at most one such leaf \(x\) for each \(a\); call it an \emph{exceptional leaf}.
+
+\noindent\textbf{A fragile vertex in \(B\).} Let \(f\in B\) be fragile, with mate \(g\) and \(A\)-neighbors \(D=\{i,j\}\). Suppose a nonanchor \(w\in B\setminus\{f,g\}\) with positive \(B\)-degree, missing all fragile vertices in \(A\), sees \(i\). Try omitting \[
+        (A\setminus\{i\})\cup\{f,w\}.
+ \tag{11}
+\] The new vertices see \(i\) and a retained neighbor in \(B\). A fragile vertex of \(A\) loses neither guard, and a light root keeps its anchor and \(t\). Thus a blocker must see both \(f,w\), miss \(i\) and have exactly three neighbors outside \(A\). It can only be \(j\). Reversing the choice gives the same for \(i\). Now \(i,j\) are nonadjacent, so both must see \(g\) because \(\tau(f)\ge2\). Each has three neighbors in \(B\) and exactly three outside \(A\), hence neither is a root. Both have \(B\)-neighborhood \(\{f,g,w\}\), which determines \(w\) uniquely. Each has rank at most seven, by the same count as in the previous exchange, or at most six when \(gw\) is absent.
+
+We now distinguish the six possible distributions of at most two fragile vertices. Every case will give too many distinct ranks in a short interval.
+
+\Needspace{6\baselineskip}\section{No fragile vertex}\label{no-fragile-vertex}
+
+Here \(T\subseteq X\), \(|E|\le s\le1\). Set \(V=B\setminus X\). All vertices of \(V\) have \(B\)-degree at most one. We will bound the ranks on \(U\cup V\cup L\) by \(M=2m-1-s\), which is impossible because \[
+ |U|+|V|+|L|=2m-1-|E|-|X|+k\ge M.
+\] For \(x\in U\), use \(B\setminus T\) in (2)--(3), giving \(\tau(x)\le2m-2s-1\). For a light root \(r\) with anchor \(b\) we have \[
+ \tau(r)=1+e(N_A(r))+|N_A(r)\cap N_A(b)|.
+ \tag{12}
+\] Only the other root and vertices of \(E\) can support an edge in \(N_A(r)\); a neighbor in \(U\) has spent its only \(A\)-edge on \(r\). For a tight anchor this gives rank at most three. For a nontight anchor \(T=E=\varnothing\) and the rank is at most \(m+1\).
+
+A vertex \(v\in V\) misses \(L\), so use the set \(A\setminus L\) of size \(m+1-k\), with at most \(2-k+|E|\le2\) centers. We get \(\tau(v)\le2m+1-2k\). For \(k>0\) this suffices except when \(k=s=1\). In that case equality would force \(v\) and its mate in \(B\) to see all of \(A\setminus L\). The mate cannot be the tight anchor, which has only two neighbors in \(A\). Thus the two have identical closed neighborhoods, impossible.
+
+Suppose \(k=0\). We claim that \(N=N_A(v)\) spans at most four edges. Otherwise at least four edges other than the root edge have nonroot endpoints. Choose one such endpoint per edge, giving four pairwise nonadjacent leaves in \(U\). They all see \(v\), so the six pairs require at least twelve incidences with blockers by (10). Every blocker has rank at most five and a blocker covering more than one pair has rank at most three. Hence there are at most four blockers, at most two of which can cover three pairs each; the rest cover one pair each. This gives at most \(4+2\cdot2=8\) incidences. Thus \(e(N)\le4\) and \(\tau(v)\le4+|N|\le m+5\le2m-1\), as required.
+
+\Needspace{6\baselineskip}\section{\texorpdfstring{One fragile vertex, in \(A\)}{One fragile vertex, in A}}\label{one-fragile-vertex-in-a}
+
+The unique free vertex of crossing degree two is \(a\in A\). Write \(u\) for its sole \(A\)-neighbor and \(C=\{b,c\}\) for its \(B\)-neighbors; then \(\tau(a)\) is 2 or 3. Here \(T\subseteq X\) and \(|E|\le |T|\le |X|\le |L|\): each tight anchor sees at least one light root. Define \[
+ Y=B\setminus(C\cup X),\qquad P=A\setminus(\{a\}\cup L),\qquad
+ F=(\{p,q\}\setminus L)\cup E.
+\] In particular \(|F|\le2\) and \(|P|=m-|L|\).
+
+Every \(y\in Y\) has at most one neighbor in \(B\); otherwise add it to the omitted set \(A\). This is safe since it misses \(a\) and is not an anchor. Also every nonroot in \(A\setminus E\) has at most one \(A\)-neighbor, or it could join the omitted set \(B\cup\{t\}\). Thus all but at most one neighbor of \(y\) belong to \(P\), and every member of \(P\setminus F\) has degree at most one inside \(P\). Each light root has rank at most \(m+1\): among its \(A\)-neighbors an internal edge can use only the other root and members of \(E\), because any other nonroot neighbor already has its unique \(A\)-edge to the light root. There are therefore at most \(\binom{1+|E|}{2}\le1\) edges among its \(A\)-neighbors. There is one triangle at the tip. If the anchor is tight, it gives at most one further triangle; if not, \(T=E=\varnothing\), so there are no edges among the root's \(A\)-neighbors and at most \(m\) triangles via its anchor.
+
+\noindent\textbf{If \(a\in E\)}, then \(T=X\subseteq C\). The pool \(B\setminus T\) has size \(m-1\) and at most two vertices of internal degree above one, so every nonroot in \(A\) outside \(E\) has rank at most \(2m-3\). Also \(|P|\le m-1\), with at most two such vertices, giving the same bound for \(Y\). Counting \(A\setminus F\) and \(B\setminus C\) gives at least \(2m-3\) distinct ranks in \([2,2m-3]\), impossible.
+
+Henceforth \(a\notin E\). Call a nonroot in \(A\setminus E\) other than \(a,u\) with one \(A\)-neighbor a leaf. A leaf touching \(C\) will be called exceptional. By \S{}7 there is at most one exceptional leaf, and if it exists both members of \(C\) are nonanchors of rank at most seven.
+
+\Needspace{6\baselineskip}\subsection{\texorpdfstring{Bounding the ranks in \(Y\)}{Bounding the ranks in Y}}\label{bounding-the-ranks-in-y}
+
+We show \(\tau(y)\le 2m-4\) for every \(y\in Y\). The basic estimate is \(\tau(y)\le 2|P|-1\), enough if both roots are light.
+
+When \(T\ne\varnothing\) and only one root is light, the only dangerous value is \(2m-3\). Equality requires \(e(P)=m-2\) and a mate \(z\in B\) of \(y\), both \(y,z\) complete to \(P\). The mate cannot be the tight anchor since \(|P|\ge5\). Another vertex of \(Y\) would be a true twin of \(y\), contradicting distinct ranks. Finally it cannot be a member of \(C\): from the edges of \(P\) except the possible one within \(F\) one can choose at least \(m-3\) pairwise nonadjacent leaves, one per edge. Indeed the chosen endpoint outside \(F\) has only that one \(A\)-edge and cannot be \(u\), whose sole \(A\)-edge, if it is such an endpoint, leads to \(a\notin P\). But a member of \(C\) sees at most one such leaf.
+
+Now \(T=\varnothing\) and \(|L|\le1\). Let \(N=N_A(y)\subseteq P\). Suppose \(e(N)\ge4\). As above, one can choose three pairwise nonadjacent leaves in \(N\) if \(|L|=0\), and four if \(|L|=1\), since in the latter case \(F\) has only one vertex. Every leaf pair needs at least two common neighbors of crossing degree three. A member of \(C\) covers no such pair; an anchor covers at most one pair since it sees a root. Each covering vertex in \(Y\) has rank at most five: its three \(A\)-neighbors span at most two edges, and at most three triangles use its possible \(B\)-mate. There are therefore at most three such vertices since \(a\) already uses one rank in \([2,5]\). With four leaves they cover, including the possible anchor, at most \(3\cdot3+1=10<12\) incidences. With three leaves and no anchors, any vertex covering two pairs sees all three independent leaves and has rank at most three. At most one such rank is left after \(a\), giving at most \(3+1+1=5<6\) incidences. Both alternatives are impossible.
+
+It follows that \(e(N)\le3\), hence \(\tau(y)\le m+3-|L|\). Equality at \(m+3\) would require \(L=\varnothing,\ N=P,\ e(P)=3\) and a \(B\)-mate complete to \(P\). Such a mate cannot be in \(Y\) by the same twin argument or in \(C\) since \(P\) contains at least two independent leaves. Thus \(\tau(y)\le m+2\le2m-4\), as claimed.
+
+\Needspace{6\baselineskip}\subsection{Completing the count}\label{completing-the-count}
+
+The only possible vertices of internal degree above one in \(B\) belong to \(C\cup X\), so \(e(B)\le m\), while \(e(B\setminus C)\le m-3\). Outside \(F\) and the possible exceptional leaf, every member of \(A\) has rank at most \(2m-4\): this already holds for \(a\) and the light roots; an \(A\)-isolate contributes at most \(m\); \(u\), when a nonroot of internal degree one, at most \(m+2\), counting at most two triangles via \(a\); and any remaining leaf misses \(C\) and contributes at most \(m-3+m-2\).
+
+If there is no exceptional leaf, we have excluded at most \(|F|+|C|+|X|\le5\) high vertices. If there is one, exclude it but count both centers, since \(7\le2m-4\). Either way there are at least \(2m-4\) distinct ranks in \([2,2m-4]\), a contradiction.
+
+\Needspace{6\baselineskip}\section{\texorpdfstring{One fragile vertex, in \(B\)}{One fragile vertex, in B}}\label{one-fragile-vertex-in-b}
+
+Let \(f\in B\) be fragile with mate \(g\in B\) and \(A\)-neighbors \(R=\{a,c\}\). All nonanchors in \(B\) have \(B\)-degree at most one. The pair \(R\) misses \(L\), and \[
+  T=\{f\}\cup(T\cap X), \qquad |E\setminus R|\le s,\quad |E|\le2+s.
+\]
+
+If \(k=2\), then \S{}7 gives one anchor and a root of rank two. A tight anchor would see only the two roots, so \(|E|\le2\). For \(B\setminus X\) use the set \(A\setminus L\) of size \(m-1\) with at most two centers, and for \(U\) use \(B\setminus T\), of size at most \(m-1\) with at most one center. All these ranks are at most \(2m-3\). Adding the rank-two root gives at least \((m-1)+(m-3)+1=2m-3\) such ranks, impossible.
+
+Now \(k=|X|\le1\). Start by counting \[
+ U,\qquad L,\qquad T\cap X,\qquad V=B\setminus(X\cup\{g\}).
+\] These sets have total size at least \((m-3-s)+k+s+(m-k-1)=2m-4\), with one extra vertex when \(g\in X\). Our rank bound is \(2m-4\), relaxed to \(2m-3\) when there is an extra vertex.
+
+\Needspace{6\baselineskip}\subsection{Root, anchor and unexposed vertices}\label{root-anchor-and-unexposed-vertices}
+
+A tight anchor \(z\) has rank at most \(m\): its two \(A\)-neighbors include a light root which sees no other member of \(B\), and its \(B\)-neighbors are independent since they are nonanchors already using their sole \(B\)-edge.
+
+For a light root \(p\) with anchor \(z\), equation (12) gives \[
+  \tau(p)\le d_A(z)+\binom{1+|E|}{2}.
+\] A tight \(z\) gives at most \(2+6=8\). Otherwise \(|E|\le2\) and \(d_A(z)\le3\) would suffice. If \(d_A(z)>3\), at most one vertex of \(U\) meets \(p\). Indeed two such vertices would be independent leaves seeing \(z\) by triangle support of their edges to \(p\). By (10) they require two blockers of crossing degree three. Neither can be \(z\), so neither sees \(p\). Their \(A\)-triples are independent because the two leaves have only \(p\) in \(A\). Both blockers have \(B\)-degree at most one, hence ranks at most three, impossible with \(f\) already occupying one of those two ranks. Thus \(p\) has at most four \(A\)-neighbors: the other root, at most two exposed vertices and one member of \(U\). In (12) this gives at most \(1+3+4=8\).
+
+For \(x\in U\) use \(B\setminus T\) with at most one center. This gives \(\tau(x)\le2m-3-2s\), sufficient when \(s=1\) or \(g\in X\). Otherwise \(g\) is isolated in that set, since its sole \(B\)-neighbor is \(f\). Removing it when counting edges saves the extra unit.
+
+\Needspace{6\baselineskip}\subsection{\texorpdfstring{Leaves and isolates in \(V\)}{Leaves and isolates in V}}\label{leaves-and-isolates-in-v}
+
+The vertex \(f\) belongs to \(V\). If a leaf \(w\in V\setminus\{f\}\) meets \(R\), (11) gives \[
+     N_B(a)=N_B(c)=\{f,g,w\},\qquad a,c\in E,\qquad
+     \tau(a),\tau(c)\le7 .
+\] Replace this unique \(w\) in our count by \(a,c\), neither counted before. This increases the count by one, so the bound \(2m-3\) now suffices.
+
+Every remaining leaf of \(V\) other than \(f\) avoids \(R\). Its opposite neighbors are in \(A\setminus(R\cup L)\), of size \(m-1-k\), with at most \(2-k+s\le2\) centers. This bounds its rank by \(2m-3-2k\). Only \(k=0\) without an exchange needs improvement. Equality would require the leaf and its mate both complete to this set. Its mate is neither \(f\) nor \(g\), since they already form an isolated edge in \(B\). Thus it too is a leaf in \(V\) avoiding \(R\), giving equal closed neighborhoods.
+
+For an isolate \(v\in V\) the rank is the number of edges in \(N=N_A(v)\subseteq A\setminus L\). If \(k=1\), the latter set has size \(m\) and at most four centers, giving \(m+2\le2m-4\) edges. If \(k=0\), there are at most four centers in \(\{p,q\}\cup E\). At most two edges in \(N\) can have an endpoint outside these centers: otherwise choose three independent leaf representatives in \(U\). By (10) their three pairs need six incidences with blockers. All blockers have rank at most five; one covering more than one pair has rank at most three. The vertex \(f\) is not a blocker and uses one of the ranks two and three. Thus at most three blockers, with at most one covering all three pairs, give at most five incidences. Hence \(e(N)\le\binom42+2=8\).
+
+All ranks counted are therefore at most the size of the count, a contradiction.
+
+\Needspace{6\baselineskip}\section{\texorpdfstring{Two fragile vertices in \(A\)}{Two fragile vertices in A}}\label{two-fragile-vertices-in-a}
+
+Let the fragile vertices be \(a_1,a_2\), with mates \(u_1,u_2\) and opposite pairs \(C_1,C_2\). We have \(k=|X|\le1\). There is no tight anchor: otherwise \(|E|\le1\) and (12) bounds the light root's rank by \(1+1+1=3\). Thus \(T=E=\varnothing\), every nonroot in \(A\) has \(A\)-degree at most one, and all vertices of \(B\) have at least three neighbors in \(A\).
+
+\Needspace{6\baselineskip}\subsection{The two pairs}\label{the-two-pairs}
+
+Call a pair exceptional if it has an exceptional leaf as in \S{}7. Such a pair belongs to a fragile vertex of rank two and has both ranks at most seven. Hence at most one pair is exceptional. Also \(C_1,C_2\) are disjoint: otherwise each fragile vertex would be an exceptional leaf for the other, since they are nonadjacent.
+
+No member of either pair is an anchor. This is already known for an exceptional pair. Suppose \(b\in C_i\) is an anchor for a light root \(r\) and the pair is not exceptional. Every nonroot \(A\)-neighbor of \(r\) has only \(r\) as an \(A\)-neighbor and must see \(b\) by triangle support. It must be \(a_i\): a nonroot \(u_i\) already has its one \(A\)-edge to \(a_i\), and any other such leaf would be exceptional. Thus \(N_A(r)\) is contained in the other root and \(a_i\), with no edge between them if both are present. Equation (12) gives rank at most \(1+2=3\), impossible.
+
+Call a pair \emph{rich} if it is not exceptional and both its members have \(B\)-degree at least two. For a rich pair try omitting \[
+     (A\setminus\{a_i\})\cup C_i .
+\] Each member of \(C_i\) sees \(a_i\) and a retained vertex in \(B\). The other fragile vertex sees neither member. A nonroot \(u_i\) retains \(a_i\) and at least one opposite neighbor. Every other nonroot leaf misses the pair, because it is not exceptional. Each \(A\)-isolate has at least four opposite neighbors by its rank, so it too is safe.
+
+Thus failure requires a root \(r\) missing \(a_i\) whose opposite neighbors all lie in \(C_i\). It cannot be light by the preceding argument, so \(N_B(r)=C_i\). Any nonroot \(A\)-neighbor would have to meet \(C_i\) to support its edge to \(r\); none can do so. Hence \(\tau(r)\le4\): one triangle via the tip, at most one via the pair, and at most two using the other root and a member of the pair. Equality is forced. In particular both roots see both members of the pair, so \(X=\varnothing\). At most one pair is rich, since distinct blocking roots would have the same rank four and one root cannot have both disjoint pairs as its opposite neighborhood. Writing \(R\) for the number of rich pairs and \(I\) for the number of exceptional pairs, we have \[
+     |X|+R\le1,\qquad I\le1 .
+\]
+
+\Needspace{6\baselineskip}\subsection{Counting low ranks}\label{counting-low-ranks}
+
+Put \(Y=B\setminus(X\cup C_1\cup C_2)\). Every \(y\in Y\) has \(B\)-degree at most one. Its opposite neighbors lie in \(P=A\setminus\{a_1,a_2\}\), of size \(m-1\) with at most two centers, the roots. Hence \(\tau(y)\le2m-3\). Equality would give \(e(P)=m-2\) and a mate \(z\in B\) with \(y,z\) complete to \(P\). No light root can exist since \(y\) is a nonanchor and sees both roots. A mate in \(Y\) would give equal closed neighborhoods. A mate in \(C_i\) is also impossible: choosing a nonroot endpoint of each edge of \(P\) except the root edge yields at least \(m-3\) independent leaves. No such leaf is \(u_i\), since a nonroot \(u_i\) uses its sole \(A\)-edge on \(a_i\notin P\). At most one of these leaves could meet \(C_i\). Thus \(\tau(y)\le2m-4\).
+
+A member of a nonexceptional pair \(C_i\) having \(B\)-degree at most one has rank at most \(m+2\). It misses the other fragile vertex, so it has at most \(m\) opposite neighbors; among them the only possible edges are the root edge and \(a_i u_i\). The possible mate contributes at most \(m\) triangles. Since \(m+2\le2m-4\), the number of \(B\)-vertices exceeding rank \(2m-4\) is at most \[
+ |X|+2R+(2-I-R)\le3-I .
+\] The number having \(B\)-degree at least two is at most \(|X|+2R+2I+(2-I-R)\le3+I\le4\). Thus \(e(B)\le m+2\) by (3).
+
+In \(A\) exclude the roots and the exceptional leaf, if any. The fragile vertices already have ranks at most three, and each \(A\)-isolate has rank at most \(e(B)\). Every other counted leaf misses at least one pair \(C_i\), since it cannot be a mate of both fragile vertices. The set \(B\setminus C_i\) has at most three centers, the anchor and the other pair. Its edge count is at most \(m-2\), so such a leaf has rank at most \(2m-4\). In total we have excluded at most \((2+I)+(3-I)=5\) of the \(2m+1\) high vertices. This leaves at least \(2m-4\) ranks in \([2,2m-4]\), impossible.
+
+\Needspace{6\baselineskip}\section{One fragile vertex on each side}\label{one-fragile-vertex-on-each-side}
+
+Let \(x\in A,\ y\in B\) be fragile. Write \[
+ N_B(x)=C=\{v,w\},\quad N_A(x)=\{u\},\qquad
+ N_A(y)=R=\{i,j\},\quad N_B(y)=\{z\}.
+\] The vertices \(x,y\) are nonadjacent and every other high vertex has rank at least four. We have \(k=|L|=|X|\le1\). If there is a light root, call it \(p\) and its anchor \(\lambda\). Here \(T=\{y\}\cup(T\cap X)\), so \(|E|\le2+s\). Put \(V=B\setminus(X\cup C)\). Its members, including \(y\), have \(B\)-degree at most one. The pair \(R\) misses \(x\) and \(L\).
+
+Count \(U,V,L\) and the tight anchors, making the following replacements:
+
+\begin{itemize}
+\tightlist
+\item
+  An \(A\)-leaf in \(U\setminus\{x,u\}\) meeting \(C\) is replaced by \(v,w\). By \S{}7 it is unique if present, and the two new vertices lie outside \(X\) and have ranks at most seven.
+\item
+  A \(B\)-leaf in \(V\setminus\{y,z\}\) meeting \(R\) is replaced by \(i,j\). By (11) it too is unique if present, and the new vertices are in \(E\) and have ranks at most seven.
+\end{itemize}
+
+No inserted vertex was counted before. Write \(I\) for the number of replacements and \(o=|C\cap X|\). The resulting count is at least \[
+   M=(m-3-s)+(m-2-k+o)+k+s+I=2m-5+o+I .
+\] We will bound all the counted ranks by \(M\). This already holds for the inserted vertices since \(M\ge7\).
+
+\Needspace{6\baselineskip}\subsection{Immediate bounds}\label{immediate-bounds}
+
+Call the remaining leaves of \(U\) other than \(x,u\) ordinary, and likewise those of \(V\) other than \(y,z\). An ordinary \(U\)-leaf misses \(C\cup\{y\}\); its opposite neighbors are in a set of size \(m-3\) with at most one center, the anchor. Its rank is at most \(2m-7\). An ordinary \(V\)-leaf uses \(A\setminus(R\cup L\cup\{x\})\), of size \(m-2-k\) with at most \(2-k+s\le2\) centers. Its rank is at most \(2m-5-2k\). For an \(A\)-isolate in \(U\), or for \(u\) if in \(U\), the set \(B\setminus T\) has at most three centers, hence at most \(m-1\) edges; \(u\) gains at most two triangles via \(x\). All these bounds are at most \(M\).
+
+A tight anchor has rank at most \(m+1\): there is at most one edge among its \(A\)-neighbors, at most one among its \(B\)-neighbors (only the pair \(C\) can contribute), and at most one mixed triangle per \(B\)-neighbor since \(p\) sees no other vertex of \(B\).
+
+\Needspace{6\baselineskip}\subsection{The light root}\label{the-light-root}
+
+When \(k=1\), write \(N=N_A(p)\). By (12) only the other root and \(E\) can contribute edges inside \(N\). If \(\lambda\) is tight this gives at most \(1+6+1=8\) triangles. A violation would require \(m=6,\ o=I=0\) and all four possible centers \(q,i,j,d\) forming a clique with \(p\), where \(d\) is the other \(A\)-neighbor of \(\lambda\). In particular \(i,j\) are nonroots. Each has at least four neighbors in \(A\) and misses \(\lambda\). Strictness forces exactly four \(A\)-neighbors and all five \(B\)-contacts other than \(\lambda\). Their closed neighborhoods coincide, impossible.
+
+For a nontight \(\lambda\), \(e(N)\le3\). Each ordinary \(U\)-leaf meeting \(p\) must meet \(\lambda\) by support. At most one such leaf exists: two would be independent, and (10) with \(\lambda\) retained would give a blocker of crossing degree three touching both. This blocker is not \(\lambda\), cannot see \(p\), and lies in \(V\) since the leaves miss \(C\). Its \(A\)-triple is independent, so its rank is at most three, impossible. Also \(u\), if in \(U\), could not see \(p\) in addition to \(x\). Allowing \(q\), at most two exposed vertices, \(x\), one ordinary leaf and any exceptional leaf gives \(\tau(p)\le1+3+5+I=9+I\), sufficient for \(m\ge7\).
+
+At \(m=6\) even one ordinary leaf meeting \(p\) is impossible. Its opposite neighbors lie in the three-vertex set \(B\setminus(C\cup\{y\})\), with at most one center and hence at most two edges. Its sole \(A\)-neighbor \(p\) adds at most one triangle. Finally, if \(x\) sees \(p\), the edge \(xp\) requires \(\lambda\in C\) for support. Thus \(|N|\le3+o+I\) and \(\tau(p)\le7+o+I\) at \(m=6\).
+
+\Needspace{6\baselineskip}\subsection{\texorpdfstring{Isolates in \(V\) and the mate of \(y\)}{Isolates in V and the mate of y}}\label{isolates-in-v-and-the-mate-of-y}
+
+For a \(B\)-isolate \(b\in V\) or for \(b=z\in V\), let \(N=N_A(b)\). This lies in \(A\setminus(L\cup\{x\})\), of size \(m-k\) with at most \(4-k+s\le4\) centers. Hence \(e(N)\le m-k+2\). The isolate has rank \(e(N)\), and \(z\) has rank at most \(e(N)+2\). If there is a nontight anchor, the pool has at most three centers, so \(e(N)\le m-1\), sufficient in every case.
+
+Suppose all anchors are tight, including the case of no anchor. At most six edges of \(N\) join centers (the nonlight roots and exposed vertices). For each remaining edge choose an endpoint in \(U\). The representatives are independent leaves, none equal to \(x\) or \(u\) because \(x\notin N\). Discard any exceptional leaf. The resulting set \(F\) consists of ordinary leaves, and \[
+     e(N)\le6+I+|F| .
+\] For distinct \(a,d\in F\), apply (10) with \(b\) retained and then retain the first blocker instead. The two nonadjacent blockers belong to \(V\), since the leaves miss \(C\) and all tight anchors. Each has rank at most five, and neither is \(y\); their ranks must be four and five. Thus the same two blockers serve every pair, so \(|F|\le3\) by their crossing degrees.
+
+To reach rank four, each blocker needs a \(B\)-mate seeing at least one of \(a,d\): its \(A\)-triple contributes at most two edges, and its third \(A\)-neighbor alone could add only one mixed triangle. Both mates are therefore also in \(V\) and differ from \(y\). Neither a blocker nor a mate is \(z\), since \(z\), if in \(V\), has only \(y\) as its \(B\)-neighbor. The mates are distinct from the blockers and each other, by nonadjacency and the one-neighbor bound on \(V\). Thus \(|F|\ge2\) requires four distinct vertices of \(V\setminus\{y,z\}\). This is impossible for \(m=6\), or for \(m=7\) with \(z\in V\).
+
+This proves the bound for every isolate, using \(|F|\le1\) at \(m=6\) and the initial pool bound otherwise. For \(z\in V\) it gives at most \(9+I\) at \(m=7\), and at most \(11+I\) at \(m\ge8\), both sufficient.
+
+\Needspace{6\baselineskip}\subsection{\texorpdfstring{The boundary case \(m=6,\ z\in V\)}{The boundary case m=6, z in V}}\label{the-boundary-case-m6-zin-v}
+
+If a tight anchor lies in \(C\), its \(A\)-neighbors are exactly \(p,x\). There are at most three possible centers outside \(\{p,x\}\), giving \(e(N)\le5\), as required. Otherwise there is either no anchor or a tight \(\lambda\) outside \(C\). Now \(x\in U\), \(y,z\) form an isolated edge in \(B\), and \[
+       B\setminus(C\cup\{y\})=\{z,d,e\}.
+\] Both \(d,e\) have \(B\)-degree at most one, except that one can be \(\lambda\).
+
+There is no exceptional \(A\)-leaf \(a\). Otherwise \(v,w\) are nonadjacent with the same \(A\)-neighbors \(\{x,u,a\}\), spanning at most two edges. Their only possible \(B\)-neighbors are \(d,e\). If \(d,e\) each have \(B\)-degree at most one, then \(v,w\) need one apiece to reach rank four. Each of these neighbors misses \(x\), so \(v,w\) both have rank four. If \(\lambda\) is present, one of \(v,w\) misses the nonanchor among \(d,e\) and has at most \(\lambda\) as its \(B\)-neighbor. But \(\lambda\) misses \(x\) and \(a\), yielding rank at most three.
+
+An \(A\)-isolate in \(U\) cannot see \(z\), since support of that edge would require \(y\), which the isolate misses. The remaining possible opposite neighbors span at most three edges: four vertices with two centers if \(k=0\), and at most three vertices after removing \(\lambda\) otherwise. Thus such an isolate cannot exist. The vertex \(u\), if in \(U\), also misses \(z\) because its only \(A\)-neighbor \(x\) misses \(z\) and it misses \(y\).
+
+If \(k=0\), each leaf in \(U\) other than \(x,u\) sees only \(\{z,d,e\}\) across the cut. Since \(z\) is isolated in this set, each such leaf has rank at most four. There is at most one such leaf, so \(|U|\ge3\) forces \(u\in U\) and exactly one such leaf of rank four. This requires \(de\) to be an edge. Now \(u\) sees a subset of \(\{v,w,d,e\}\) in \(B\), spanning at most the edges \(vw,de\), and gains at most two triangles via \(x\). Its rank is at most four too, impossible.
+
+If \(\lambda\) is tight outside \(C\), an ordinary \(U\)-leaf could have at most two \(B\)-neighbors, impossible at rank at least four. Thus \(U=\{x,u\}\), since \(|U|\ge2\). The \(A\)-neighbors of \(z\) avoid \(p,x,u\), leaving at most four. Exceeding \(M\) requires all six internal edges and both triangles via \(y\). Then \(i,j\) are adjacent and both see \(z\), giving \(\tau(y)=3\) and \(\tau(x)=2\). The vertex \(u\) misses \(\lambda,y,z\) and has only \(x\) in \(A\). Its degree forces it to see the remaining three \(B\)-vertices: \(v,w\) and the nonanchor among \(d,e\). Since \(\tau(x)=2\), the pair \(v,w\) is nonadjacent. Thus \(N(u)\) spans only the two edges from \(x\) and at most one edge through that nonanchor, contradicting \(\tau(u)\ge4\).
+
+All the selected ranks are at most \(M\), giving the required contradiction.
+
+\Needspace{6\baselineskip}\section{\texorpdfstring{Two fragile vertices in \(B\)}{Two fragile vertices in B}}\label{two-fragile-vertices-in-b}
+
+Assume that \(B\) has two fragile vertices \(a,c\), numbered so \(\tau(a)=3,\ \tau(c)=2\). Every other high vertex has rank at least four and degree at least four. In particular no free vertex of \(A\) is fragile. Let \[
+  N_B(a)=\{u\},\quad N_B(c)=\{v\},\quad
+  P=N_A(a),\quad Q=N_A(c).
+\] Both pairs have size two. The three neighbors of \(a\) form a triangle, so \(P\) is an edge and \(u\) sees both its endpoints. Also \(a,c\) are nonadjacent: otherwise \(c\) belongs to a clique of order four. In particular \(u\ne c,\ v\ne a\). We do not assume \(u\ne v\).
+
+Here \(k=|L|=|X|\le1\), and \(P\cup Q\) misses \(L\) because \(a,c\) are nonanchors. We have \(T=\{a,c\}\sqcup(T\cap X)\). Every nonanchor of \(B\) has \(B\)-degree at most one, since there is no fragile vertex in \(A\). By (9), \[
+  |E\setminus(P\cup Q)|\le s,\qquad |U|\ge m-5-s. \tag{13}
+\]
+
+\Needspace{6\baselineskip}\subsection{Exchanges at the two pairs}\label{exchanges-at-the-two-pairs}
+
+Let \((f,g,D)\) be either \((a,u,P)\) or \((c,v,Q)\). By (11), if a nonanchor \(w\in B\setminus\{f,g\}\) with positive \(B\)-degree meets \(D\), then \(D\) is independent, both members are nonroots and both have \(B\)-neighborhood \(\{f,g,w\}\).
+
+For \(f=a\) this is impossible since \(P\) is an edge. In particular \(P\cap Q=\varnothing\), by taking \(w=c\). For \(f=c\) call a nonanchor \(w\in B\setminus\{c,v\}\) \textbf{exceptional} when \(Q\) is independent, both members are nonroots, and both have \(B\)-neighborhood \(\{c,v,w\}\). This definition allows \(d_B(w)=0\). There is at most one such \(w\).
+
+Set \[
+  W=B\setminus(X\cup\{a,c,u,v\}).
+\] If \(w\in W\) sees both some \(i\in P\) and some \(j\in Q\), try omitting \[
+  (A\setminus\{i,j\})\cup\{a,c,w\}.
+\] The added vertices see, respectively, \(i,u\), \(j,v\), and \(i,j\). A remaining vertex of \(A\) sees at most one of \(a,c\). Light roots are unaffected; a blocker must have exactly three guards outside \(A\), see \(w\) and one of \(a,c\), and miss both retained contacts. The other endpoint of \(P\) sees \(i\), so the blocker is the other endpoint of \(Q\). Repeat with that endpoint kept. As before, support of the edges from \(c\) forces both contacts to see \(v\), and \(w\) is exceptional. Thus every nonexceptional \(w\in W\) misses one whole pair. If it has positive \(B\)-degree, the first exchange shows it misses both pairs.
+
+\Needspace{6\baselineskip}\subsection{The rank budget}\label{the-rank-budget}
+
+Define \[
+  D_0=\{u,v\}\setminus X,\quad \delta=|D_0|,\qquad
+  M=2m-4-k-\delta,\qquad Z=((B\setminus X)\setminus D_0)\cup(T\cap X).
+\] Then \(M\ge 2m-7\ge5\) and \(|Z|=m-k-\delta+s\). We will find at least \(M\) distinct high vertices with rank at most \(M\), impossible since only the \(M-1\) ranks from \(2\) through \(M\) are available.
+
+All of \(U\) has rank at most \(M\). To see this take \(N=B\setminus T\). Each nonanchor mate in \(D_0\) has its sole \(B\)-neighbor among \(a,c\), and is neither \(a\) nor \(c\). Thus all \(\delta\) are isolated in \(N\). The remaining pool has size \(m-2-s-\delta\ge1\) with at most one exception to the degree-one bound. Hence for \(x\in U\) \[
+  \tau(x)\le |N|+e(N)\le 2m-5-2s-\delta\le M.
+\]
+
+Every tight anchor \(b\) has rank at most \(m\): its two \(A\)-neighbors include the light root, which meets no other vertex of \(B\), and its \(B\)-neighbors are independent since each already uses its only \(B\)-edge at \(b\). Thus \(\tau(b)\le 1+d_B(b)\). If \(M<m\), necessarily \(m=6,\ k=1,\ \delta=2\). No tight anchor can then exist: such an anchor is different from \(a,c,u,v\) and sees none of them in \(B\), because these four distinct vertices already form the two isolated \(B\)-edges \(au,cv\). This leaves at most one other \(B\)-neighbor and thus total degree at most three. Consequently every tight anchor has rank at most \(M\).
+
+\Needspace{6\baselineskip}\subsection{\texorpdfstring{Securing enough vertices in \(A\)}{Securing enough vertices in A}}\label{securing-enough-vertices-in-a}
+
+First suppose there is no exceptional vertex. We require at least \(m-4-s\) vertices on side \(A\). If \(U\) is too small, (13) implies that all four members of \(P\cup Q\) belong to \(E\), so none is a root.
+
+We claim at least one of these four has \(A\)-degree at most one. Otherwise, for each of the two triples \((f,g,D)\), try omitting \[
+  (B\setminus\{f\})\cup D\cup\{t\}.
+\] The tip keeps both roots, and each member of \(D\) sees \(f\) and at least one retained vertex in \(A\). A blocker \(b\in B\setminus\{f\}\) must touch \(D\), so it is not the opposite fragile vertex and has degree at least four. A nonanchor touching \(D\) with positive \(B\)-degree must be \(g\), by the first exchange and the absence of an exception. Thus every nonanchor touching \(D\) has no neighbor in \(B\setminus\{f\}\) and loses at most two neighbors, which is insufficient to block. The blocker must be an anchor satisfying \(d_A(b)<2+d_D(b)\). The same unique anchor must work for both pairs. But it also sees its light root, which lies outside \(P\cup Q\), so \[
+  d_A(b)\ge 1+d_P(b)+d_Q(b).
+\] The two strict upper bounds would force \(d_P(b)=d_Q(b)=0\) and \(d_A(b)<2\), a contradiction.
+
+Take such a vertex \(x\in D\) with \(d_A(x)\le1\). The only possible edge inside \(N_B(x)\) is \(fg\): any edge there has a nonanchor endpoint, which by the first exchange must be \(f\) or \(g\), and that endpoint has only the indicated mate. Also \(x\) misses the other fragile vertex. Hence \(\tau(x)\le1+d_B(x)\le m\). If \(\delta=2\), the other mate is a distinct nonanchor and is missed as well, improving the bound to \(m-1\). In either case \(\tau(x)\le M\). Adding \(x\) to \(U\) meets our required count.
+
+Now suppose an exceptional \(w\) exists. We will count both members of \(Q\) in addition to \(U\), enough for \(m-3-s\) vertices on side \(A\). For \(y\in Q\), strictness gives \(d_A(y)\le2\). Put \(\epsilon=1\) if \(vw\) is an edge, zero otherwise. Among \(y\)'s \(B\)-neighbors there are \(1+\epsilon\) edges. Its \(A\)-neighbors have at most one edge and cannot see \(c\), so \(\tau(y)\le 6+\epsilon\).
+
+If \(\epsilon=1\), then \(v\) is an anchor since it sees both \(c,w\) in \(B\), so \(k=1,\ \delta\le1\). Moreover \(s=0\), since \(v\) sees both nonroots in \(Q\) and its light root. Thus \(M\ge 2m-6\). If \(\epsilon=0\), recall \(M\ge 2m-7\). In either case, \(\tau(y)>M\) forces \(m=6,\ k=1,\ s=0,\ M=5+\epsilon\) and equality \(\tau(y)=6+\epsilon\); for \(\epsilon=0\) use the preceding exclusion of tight anchors when \(M<m\).
+
+Equality forces two adjacent \(A\)-neighbors of \(y\), both seen by \(v,w\). Neither belongs to \(Q\), nor to \(L\) since \(w\) is a nonanchor. Neither belongs to \(P\): when \(\epsilon=0\), \(\delta=2\) and \(v\) is a nonanchor distinct from \(a,u\) with positive \(B\)-degree; when \(\epsilon=1\), use \(w\), which has the same properties: it cannot be \(a\) since \(P\cap Q=\varnothing\), and its only \(B\)-neighbor is \(v\ne a\), so it cannot be \(u\). Apply the first exchange at \(a\). The two neighbors therefore exhaust \[
+ R=A\setminus(L\cup P\cup Q),\qquad |R|=m-3-k=2.
+\] But \(U\subseteq R\) and (13) gives \(|U|\ge1\). A member of \(U\) in this pair would have two \(A\)-neighbors, namely \(y\) and the other member, impossible. This proves both claimed bounds.
+
+\Needspace{6\baselineskip}\subsection{\texorpdfstring{Completing the \(B\) count}{Completing the B count}}\label{completing-the-b-count}
+
+The vertices in \(Z\) are \(a,c\), the tight anchors and \(W\). We already bounded all except \(W\). Consider a nonexceptional \(w\in W\).
+
+If \(d_B(w)>0\), all its \(A\)-neighbors lie in \(R=A\setminus(L\cup P\cup Q)\) by the preceding exchanges. At most \(2-k+s\le2\) vertices of \(R\) can have internal degree exceeding one: the nonlight roots and members of \(E\setminus(P\cup Q)\). Thus \[
+  \tau(w)\le 2|R|-1=2m-7-2k\le M.
+\]
+
+Suppose \(d_B(w)=0\). Choose an entire missed pair \(O\) and let \(D\) be the other pair. All neighbors of \(w\) lie in \(A\setminus(L\cup O)\), of size \(m-1-k\). The possible centers in this pool are the nonlight roots, \(D\), and \(E\setminus(P\cup Q)\), at most \(4-k+s\) in all. For \(k=1,s=0\) the rank is at most \(m-2\); for \(k=s=1\) it is at most \(m\), and \(M\ge m\) as proved above. For \(k=0\) we obtain \(\tau(w)\le m+1\) and \(M\ge2m-6\).
+
+It remains only to handle \(k=0,\ m=6,\ M=6,\ \tau(w)=7\). There is at most one such vertex, by distinctness. Its neighborhood lies in a pool of size five with at most four centers. Seven edges require all four centers \(\{p,q\}\cup D\) to be distinct, present, and mutually adjacent: otherwise at most three centers or at most five center edges are available, and each other vertex accounts for at most one further edge.
+
+Here \(M=6\) and \(k=0\) force \(\delta=2\), so both mates are distinct nonanchors. Write \(f\) for the fragile vertex with pair \(D\), and \(g\) for its mate. If \(g\) sees both members of \(D\), omit \[
+  (A\setminus D)\cup\{f,g,w\}.
+\] All added vertices see \(D\), and both roots see \(D\). A remaining nonroot \(y\) does not see \(f\), so to block it must have exactly three \(B\)-neighbors, including \(g,w\). Then \(y\notin O\), since \(w\) misses \(O\), and \(y\notin D\) by construction. Thus \(y\in U\). Its three \(B\)-neighbors are independent since \(w\) is isolated there and the only \(B\)-neighbor of \(g\) is \(f\). With at most one \(A\)-neighbor this gives \(\tau(y)\le3\), impossible. Hence \(g\) misses a member of \(D\).
+
+Since \(u\) sees all of \(P\), necessarily \(D=Q\) and \(g=v\). In particular \(Q\) is an edge and there is no exceptional vertex. By the preceding exchanges the mate \(v\) misses \(P\), and we have just shown it sees at most one member of \(Q\). Its \(A\)-neighbors are therefore contained in \(R\) plus one vertex. Here \(|R|=3\), \(e(R)\le2\); adjoining one vertex contributes at most three edges. The sole \(B\)-neighbor \(c\) contributes at most one triangle. Thus \(\tau(v)\le6=M\). Since \(v\notin Z\), replace \(w\) by \(v\) without reducing the count.
+
+In the absence of an exceptional vertex we now have at least \(m-4-s\) vertices from \(A\) and \(m-k-\delta+s\) from \(B\), all of rank at most \(M\). If there is an exceptional vertex, omit it from the count and use the stronger \(A\)-bound \(m-3-s\). Either way the count is at least \(M\), contradicting distinctness. This proves the claim.
+
+This exhausts the possible locations of zero, one or two fragile vertices. A single tip is therefore impossible in a counterexample, as are two or more tips by \S{}7. The supported case (5) is complete. Returning through \S{}3 and the cut bound proves the theorem. \nobreak\hfill\(\square\)
+
+\Needspace{12\baselineskip}\phantomsection\section*{Formal verification}\addcontentsline{toc}{section}{Formal verification}\label{formal-verification}
+
+The proof is formalized in Lean 4.33.1. The finite checks in \S\S{}5--6 use proposed witnesses, not an assumption that a search succeeded. The formal development proves coverage by relabeling, the soundness of the certificate rules and their successful evaluation on the catalogue. The counts reported here describe the witness data. Neither those counts nor a solver verdict nor the correctness of a generator is an input to the theorem.
+
+The following names locate the arguments in the source distribution.
+
+\begin{itemize}\raggedright
+\tightlist
+\item
+  The even-set lemma is {\small\texttt{nativeEvenSet}} in {\small\texttt{HEvenReserveDec12}}. The support reduction and ordinary-tip argument are in {\small\texttt{HAnyEarReduceDec12}} and {\small\texttt{HAnyEarFinalDec12}}. The all-zero low case uses {\small\texttt{HubPath.connected}} in {\small\texttt{HAnyAll}}.
+\item
+  The small-graph decision trees are checked by {\small\texttt{HSmallCheckDec12}} and justified in {\small\texttt{HSmallSoundDec12}} and {\small\texttt{HSmallModelDec12}}. For the nine-vertex lemma, {\small\texttt{seven\_all}} proves coverage, {\small\texttt{allTickets}} gives accepted certificates, and {\small\texttt{ordered\_checked}} proves the pointwise implication. The result is {\small\texttt{Q13NineClosed.wide}}. The two applications are completed in {\small\texttt{HSmallElevenClosedDec12}} and {\small\texttt{Q13CompleteDec12}}.
+\item
+  The six cases in \S\S{}8--13 correspond to {\small\texttt{noClear}}, {\small\texttt{singleA}}, {\small\texttt{singleB}}, {\small\texttt{doubleA}}, {\small\texttt{mixed}} and {\small\texttt{doubleB}} in the namespace {\small\texttt{Formal384b.Anchored.Solo}}. Their assembly uses {\small\texttt{HAnchorCloseDec12}}.
+\end{itemize}
+
+The finite labeled theorem is \texttt{Formal384b.conjecture384b}. Its statement uses natural-number division by two after adding one to the size of the spectrum. A bijection with a finite label set transports adjacency, connectedness and the two distinct guards. For a fixed vertex, ordered label pairs \(j<k\) forming a triangle with it correspond bijectively to the triangles counted by the simple-graph definition. The bridge also proves the floor conversion in the theorem. The resulting declaration is
+
+\begin{center}\small\texttt{WrittenOnTheWallII.GraphConjecture384b.conjecture384b}\end{center}
+
+in {\small\texttt{H384UpstreamFinishDec12}}. The open-problem declaration is not imported as a premise. The axiom report for this theorem lists only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+
+
+\Needspace{8\baselineskip}
+\phantomsection\begin{thebibliography}{2}
+\addcontentsline{toc}{section}{References}
+\bibitem{wow}
+Ermelinda DeLaVina.
+\href{https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/}{\emph{Written on the Wall II: Conjectures of Graffiti.pc}},
+Conjecture 384b. University of Houston--Downtown.
+\bibitem{fc}
+The Formal Conjectures Authors.
+\href{https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/WrittenOnTheWallII/GraphConjecture384b.lean}{\emph{Written on the Wall II: Conjecture 384b}}.
+Formal Conjectures, Lean statement, 2026.
+\end{thebibliography}
+\end{document}
